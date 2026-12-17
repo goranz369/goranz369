@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sprite &amp; Jet Atlas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --bg:#f3f5fb; --surface:#ffffff; --surface-2:#eef1f9; --surface-3:#e5e9f5; --border:#d6dcee;
+    --text:#141a2e; --text-dim:#5b6482; --text-faint:#8790ab;
+    --sprite:#d81b4f; --sprite-soft:#f4c9d6;
+    --jet:#5644d6; --jet-soft:#d9d4f7;
+    --bluejet:#0090c4; --bluejet-soft:#c9e7f4;
+    --elve:#1f9d5c; --elve-soft:#c9ecd8;
+    --amber:#b8720f;
+    --focus:#5644d6;
+    --shadow: 0 1px 2px rgba(20,26,46,.06), 0 8px 24px -12px rgba(20,26,46,.18);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0a0e1a; --surface:#121a2e; --surface-2:#182240; --surface-3:#202c50; --border:#2b3660;
+      --text:#e9edf7; --text-dim:#a7b0cc; --text-faint:#727ea3;
+      --sprite:#ff5577; --sprite-soft:#3a1a2a;
+      --jet:#8f7dff; --jet-soft:#241f4a;
+      --bluejet:#3fcaff; --bluejet-soft:#0f2c3c;
+      --elve:#4fdd93; --elve-soft:#0f2f22;
+      --amber:#ffb454;
+      --focus:#8f7dff;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 32px -14px rgba(0,0,0,.6);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0a0e1a; --surface:#121a2e; --surface-2:#182240; --surface-3:#202c50; --border:#2b3660;
+    --text:#e9edf7; --text-dim:#a7b0cc; --text-faint:#727ea3;
+    --sprite:#ff5577; --sprite-soft:#3a1a2a;
+    --jet:#8f7dff; --jet-soft:#241f4a;
+    --bluejet:#3fcaff; --bluejet-soft:#0f2c3c;
+    --elve:#4fdd93; --elve-soft:#0f2f22;
+    --amber:#ffb454;
+    --focus:#8f7dff;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 32px -14px rgba(0,0,0,.6);
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg); color:var(--text);
+    font-family:'IBM Plex Sans', system-ui, sans-serif;
+    padding-inline:16px; padding-block:0;
+    line-height:1.45;
+  }
+  h1,h2,h3,h4{ font-family:'Fraunces', Georgia, serif; text-wrap:balance; margin:0; }
+  a{ color:inherit; }
+  .mono{ font-family:'IBM Plex Mono', ui-monospace, monospace; }
+  button{ font-family:inherit; }
+
+  .wrap{ max-width:1180px; margin:0 auto; }
+
+  /* ---------- Header ---------- */
+  header.top{ padding-block:28px 20px; border-bottom:1px solid var(--border); margin-bottom:24px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--text-faint); display:flex; align-items:center; gap:8px; margin-bottom:10px;
+  }
+  .eyebrow .dot{ width:6px; height:6px; border-radius:50%; background:var(--sprite); box-shadow:0 0 0 3px var(--sprite-soft); }
+  h1.title{ font-size:clamp(28px,4.4vw,44px); font-weight:600; letter-spacing:-.01em; }
+  h1.title em{ font-style:italic; color:var(--jet); }
+  .lede{ color:var(--text-dim); font-size:15.5px; max-width:62ch; margin-top:10px; }
+
+  .statrow{ display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+  .stat{
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:10px 14px; min-width:120px; box-shadow:var(--shadow);
+  }
+  .stat .n{ font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .stat .l{ font-size:11.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-top:2px;}
+
+  /* ---------- Filter bar ---------- */
+  .panel{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    box-shadow:var(--shadow);
+  }
+  .filterbar{ padding:16px 18px; margin-bottom:20px; display:flex; flex-direction:column; gap:14px; }
+  .filtergrid{ display:grid; grid-template-columns: 1fr; gap:16px; }
+  @media(min-width:760px){ .filtergrid{ grid-template-columns: 1.1fr 1.3fr 1fr auto; align-items:start; } }
+  .fgroup .flabel{ font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--text-faint); margin-bottom:8px; font-weight:600;}
+  .chiprow{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{
+    border:1px solid var(--border); background:var(--surface-2); color:var(--text-dim);
+    padding:6px 11px; border-radius:999px; font-size:12.5px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+    transition:background .12s, color .12s, border-color .12s;
+  }
+  .chip .sw{ width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .chip[aria-pressed="true"]{ background:var(--chip-c-soft); color:var(--chip-c); border-color:var(--chip-c); font-weight:600; }
+  .chip:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .chip.c-sprite{ --chip-c:var(--sprite); --chip-c-soft:var(--sprite-soft); }
+  .chip.c-gigantic_jet{ --chip-c:var(--jet); --chip-c-soft:var(--jet-soft); }
+  .chip.c-blue_jet{ --chip-c:var(--bluejet); --chip-c-soft:var(--bluejet-soft); }
+  .chip.c-elve{ --chip-c:var(--elve); --chip-c-soft:var(--elve-soft); }
+
+  .yearrow{ display:flex; align-items:center; gap:10px; }
+  input[type="range"]{ width:100%; accent-color:var(--jet); }
+  .yearlabels{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-dim); margin-top:2px;}
+  .rangewrap{ position:relative; height:28px; }
+  .rangewrap input[type=range]{ position:absolute; top:6px; left:0; pointer-events:none; background:transparent; }
+  .rangewrap input[type=range]::-webkit-slider-thumb{ pointer-events:auto; }
+  .rangewrap input[type=range]::-moz-range-thumb{ pointer-events:auto; }
+
+  select.storm-select{
+    width:100%; background:var(--surface-2); color:var(--text); border:1px solid var(--border);
+    border-radius:8px; padding:8px 10px; font-size:13px; font-family:inherit;
+  }
+
+  .resetbtn{
+    align-self:flex-start; background:var(--surface-2); border:1px solid var(--border); color:var(--text-dim);
+    padding:8px 14px; border-radius:8px; font-size:12.5px; cursor:pointer; white-space:nowrap;
+  }
+  .resetbtn:hover{ color:var(--text); }
+  .countline{ font-size:12.5px; color:var(--text-faint); border-top:1px dashed var(--border); padding-top:10px; }
+  .countline b{ color:var(--text); }
+
+  /* ---------- Layout ---------- */
+  .layout{ display:grid; grid-template-columns:1fr; gap:20px; margin-bottom:52px; }
+  @media(min-width:960px){ .layout{ grid-template-columns:1.62fr 1fr; align-items:start; } }
+
+  /* ---------- Map ---------- */
+  .mapcard{ padding:16px; }
+  .mapcard h2{ font-size:16px; font-weight:600; margin-bottom:2px; }
+  .maphint{ font-size:12px; color:var(--text-faint); margin-bottom:12px; }
+  .mapstage{ position:relative; width:100%; aspect-ratio:2/1; border-radius:10px; overflow:hidden; background:var(--surface-2); border:1px solid var(--border); }
+  .mapstage svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .marker{
+    position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%;
+    border:2px solid var(--surface); cursor:pointer; padding:0; transition:opacity .18s, transform .15s;
+    box-shadow:0 0 0 2px currentColor, 0 0 10px 1px currentColor;
+  }
+  .marker::after{ content:""; position:absolute; inset:-6px; border-radius:50%; border:1px solid currentColor; opacity:.45; }
+  .marker.sprite{ background:var(--sprite); color:var(--sprite); }
+  .marker.gigantic_jet{ background:var(--jet); color:var(--jet); }
+  .marker.blue_jet{ background:var(--bluejet); color:var(--bluejet); }
+  .marker.elve{ background:var(--elve); color:var(--elve); }
+  .marker:hover, .marker:focus-visible{ transform:scale(1.35); z-index:5; outline:none; }
+  .marker.selected{ transform:scale(1.5); z-index:6; border-color:var(--text); }
+  .marker.dim{ opacity:.12; pointer-events:none; }
+  @media (prefers-reduced-motion: reduce){ .marker{ transition:none; } }
+
+  .legend{ display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; font-size:12px; color:var(--text-dim); }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend i{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+  .legend i.sprite{ background:var(--sprite); } .legend i.gigantic_jet{ background:var(--jet); }
+  .legend i.blue_jet{ background:var(--bluejet); } .legend i.elve{ background:var(--elve); }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{ display:flex; flex-direction:column; gap:20px; }
+  .detailcard{ padding:18px; }
+  .dbadge{ display:inline-flex; align-items:center; gap:6px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; font-weight:600; padding:4px 9px; border-radius:999px; }
+  .dbadge.sprite{ background:var(--sprite-soft); color:var(--sprite); }
+  .dbadge.gigantic_jet{ background:var(--jet-soft); color:var(--jet); }
+  .dbadge.blue_jet{ background:var(--bluejet-soft); color:var(--bluejet); }
+  .dbadge.elve{ background:var(--elve-soft); color:var(--elve); }
+  .dtitle{ font-size:19px; font-weight:600; margin-top:10px; }
+  .ddate{ font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--text-faint); margin-top:4px; }
+  .ddesc{ font-size:13.6px; color:var(--text-dim); margin-top:12px; }
+  .dgrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin-top:16px; border-top:1px solid var(--border); padding-top:14px; }
+  .dgrid .k{ font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint); margin-bottom:3px; }
+  .dgrid .v{ font-size:12.8px; font-family:'IBM Plex Mono',monospace; line-height:1.4; }
+  .dgrid .full{ grid-column:1/-1; }
+  .dsources{ margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; }
+  .srclink{
+    font-size:12px; text-decoration:none; border:1px solid var(--border); background:var(--surface-2);
+    padding:6px 10px; border-radius:7px; display:inline-flex; align-items:center; gap:5px; color:var(--text);
+  }
+  .srclink:hover{ border-color:var(--jet); color:var(--jet); }
+
+  .listcard{ padding:14px; max-height:560px; display:flex; flex-direction:column; }
+  .listcard h2{ font-size:14px; font-weight:600; padding:2px 6px 10px; }
+  .list{ overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px; }
+  .litem{
+    display:flex; align-items:center; gap:10px; text-align:left; width:100%; background:transparent; border:1px solid transparent;
+    border-radius:9px; padding:8px 8px; cursor:pointer; color:var(--text);
+  }
+  .litem:hover{ background:var(--surface-2); }
+  .litem.active{ background:var(--surface-2); border-color:var(--border); }
+  .litem .dotc{ width:9px; height:9px; border-radius:50%; flex:none; }
+  .litem .body{ min-width:0; }
+  .litem .t{ font-size:12.6px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .litem .s{ font-size:11px; color:var(--text-faint); font-family:'IBM Plex Mono',monospace; }
+  .empty{ font-size:13px; color:var(--text-faint); padding:16px 8px; }
+
+  /* ---------- Comparison ---------- */
+  section.compare{ margin-bottom:56px; }
+  .sectionhead{ margin-bottom:22px; max-width:70ch; }
+  .sectionhead .eyebrow{ margin-bottom:8px; }
+  .sectionhead h2{ font-size:clamp(22px,3vw,30px); font-weight:600; }
+  .sectionhead p{ color:var(--text-dim); font-size:14.5px; margin-top:8px; }
+
+  .compgrid{ display:grid; grid-template-columns:1fr; gap:16px; }
+  @media(min-width:700px){ .compgrid{ grid-template-columns:1fr 1fr; } }
+  @media(min-width:1180px){ .compgrid{ grid-template-columns:repeat(4,1fr); } }
+
+  .ccard{ padding:18px; display:flex; flex-direction:column; gap:12px; border-top:3px solid var(--c); }
+  .ccard.sprite{ --c:var(--sprite); } .ccard.gigantic_jet{ --c:var(--jet); }
+  .ccard.blue_jet{ --c:var(--bluejet); } .ccard.elve{ --c:var(--elve); }
+  .ccard h3{ font-size:18px; color:var(--c); }
+  .ccard .tag{ font-size:11px; color:var(--text-faint); font-family:'IBM Plex Mono',monospace; }
+  .diagram{ width:100%; height:150px; }
+  .speclist{ display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--border); padding-top:12px; }
+  .specrow .k{ font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-faint); }
+  .specrow .v{ font-size:12.8px; margin-top:2px; }
+
+  .methodnote{ font-size:13px; color:var(--text-dim); background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-top:24px; }
+  .methodnote h3{ font-size:14px; margin-bottom:6px; }
+  .methodnote p{ margin:6px 0; }
+  .methodnote a{ color:var(--jet); }
+
+  footer.foot{ border-top:1px solid var(--border); padding-block:22px 40px; color:var(--text-faint); font-size:12.5px; }
+  footer.foot a{ color:var(--text-dim); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow"><span class="dot"></span> Global TLE tracker &middot; 2020&ndash;present</div>
+    <h1 class="title">Sprites, jets, and the <em>lightning that skips the ground</em></h1>
+    <p class="lede">An interactive map of publicly documented gigantic jets, sprites, and blue jets reported worldwide since 2020, paired with a field guide to how the three discharges differ.</p>
+    <div class="statrow" id="statrow"></div>
+  </header>
+
+  <div class="filterbar panel">
+    <div class="filtergrid">
+      <div class="fgroup">
+        <div class="flabel">TLE type</div>
+        <div class="chiprow" id="typeChips"></div>
+      </div>
+      <div class="fgroup">
+        <div class="flabel">Storm intensity / type</div>
+        <div class="chiprow" id="stormChips"></div>
+      </div>
+      <div class="fgroup">
+        <div class="flabel">Year reported</div>
+        <div class="rangewrap">
+          <input type="range" id="yearMin" min="2020" max="2026" step="1" value="2020" aria-label="Earliest year">
+          <input type="range" id="yearMax" min="2020" max="2026" step="1" value="2026" aria-label="Latest year">
+        </div>
+        <div class="yearlabels"><span id="yearMinLabel">2020</span><span id="yearMaxLabel">2026</span></div>
+      </div>
+      <button class="resetbtn" id="resetBtn">Reset filters</button>
+    </div>
+    <div class="countline">Showing <b id="countNow">0</b> of <b id="countAll">0</b> documented events</div>
+  </div>
+
+  <div class="layout">
+    <div class="mapcard panel">
+      <h2>Where they've been caught on camera</h2>
+      <div class="maphint">Dot-grid basemap &middot; click a marker or a list entry for full details &middot; positions are approximate (nearest reported location)</div>
+      <div class="mapstage" id="mapStage"></div>
+      <div class="legend" id="mapLegend"></div>
+    </div>
+
+    <div class="sidebar">
+      <div class="detailcard panel" id="detailCard"></div>
+      <div class="listcard panel">
+        <h2>Event log</h2>
+        <div class="list" id="eventList"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="compare">
+    <div class="sectionhead">
+      <div class="eyebrow"><span class="dot" style="background:var(--jet)"></span> Field guide</div>
+      <h2>How to tell them apart</h2>
+      <p>All three are transient luminous events (TLEs) — brief electrical discharges that occur above thunderstorms rather than between cloud and ground. What separates them is how high they reach, what triggers them, and the physics that makes them glow.</p>
+    </div>
+    <div class="compgrid" id="compareGrid"></div>
+
+    <div class="methodnote">
+      <h3>Methodology &amp; sources</h3>
+      <p>This is a curated sample of publicly reported, individually documented sightings — not an exhaustive catalog. TLEs occur far more often than they are photographed or published: gigantic jets are estimated at roughly 1,000 events per year worldwide (only a few dozen have ever been captured on camera), while sprites are thought to number in the hundreds of thousands to low millions per year globally, the large majority never recorded. Coordinates mark the nearest publicly reported location, not a precisely measured strike point, and are labeled approximate throughout. Altitude and polarity figures use event-specific numbers where a source reported them, and otherwise fall back to the typical range published for that TLE type — each entry's detail card notes which applies. Comparison figures (altitude bands, duration, frequency) reflect general atmospheric-science literature and are approximate by nature of the phenomena themselves.</p>
+      <p>Data compiled from NASA APOD/Science, Space.com, Live Science, Newsweek, BBC Sky at Night, Advances in Atmospheric Sciences, Astronomy Now, PetaPixel, Nature World News, ABC News Australia, The Weather Channel, Infobae, El Observador, and storm-chaser video records — each linked from its event card above. Further citizen-science reading: <a href="https://science.nasa.gov/science-research/earth-science/spritacular/" target="_blank" rel="noopener">NASA's Spritacular project</a>.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    Sprite &amp; Jet Atlas &middot; educational reference, not a real-time detection system &middot; report a correction by replying with a source link.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TYPE_META = {
+    sprite:       { label:"Sprite",        color:"var(--sprite)" },
+    gigantic_jet: { label:"Gigantic Jet",  color:"var(--jet)" },
+    blue_jet:     { label:"Blue Jet",      color:"var(--bluejet)" },
+    elve:         { label:"ELVE (bonus)",  color:"var(--elve)" }
+  };
+  var STORM_META = {
+    "tropical-cyclone": "Tropical cyclone",
+    "monsoon":          "Monsoon system",
+    "severe-mcs":       "Severe MCS",
+    "supercell":        "Supercell",
+    "marine":           "Marine / offshore convection"
+  };
+
+  var EVENTS = [
+    { id:1, type:"sprite", date:"2020-05-23", time:null,
+      title:"Jellyfish Sprite Outbreak over the High Plains",
+      location:"near Goodland, Kansas, USA", lat:39.35, lon:-101.71, precision:"approximate — nearest town",
+      altMin:50, altMax:90, altNote:"typical sprite altitude (mesosphere); not individually measured",
+      polarity:"Positive CG (typical for sprites)", storm:"severe-mcs",
+      desc:"A storm chaser near Goodland filmed a dense outbreak of jellyfish- and carrot-shaped red sprites dancing above a Great Plains mesoscale convective system — a now-common catch for the growing community of low-light sprite videographers.",
+      sources:[{name:"Storm-chase video, YouTube", url:"https://www.youtube.com/watch?v=wTtUx74_B-A"}] },
+
+    { id:2, type:"gigantic_jet", date:"2021-09-21", time:"02:41 UTC",
+      title:"Gigantic Jet beside Tropical Storm Peter",
+      location:"Caribbean Sea near the Virgin Islands / Puerto Rico", lat:18.0, lon:-65.5, precision:"approximate — offshore storm cell",
+      altMin:55, altMax:90, altNote:"reported to traverse ~70 km vertically in under one second",
+      polarity:"Net negative charge to ionosphere (typical for gigantic jets)", storm:"tropical-cyclone",
+      desc:"Puerto Rico–based observer Frankie Lucena photographed one of the best-documented gigantic jets on record, erupting from a storm near the Virgin Islands close to Tropical Storm Peter.",
+      sources:[{name:"APOD, NASA", url:"https://apod.nasa.gov/apod/ap210929.html"},{name:"The Watchers", url:"https://watchers.news/2021/09/25/one-of-the-best-ever-photos-of-a-gigantic-jet/"}] },
+
+    { id:3, type:"sprite", date:"2022-05-19", time:null,
+      title:"105-Sprite Outbreak over the Tibetan Plateau",
+      location:"near Pumoyongcuo Lake, southern Tibetan Plateau, China", lat:28.58, lon:90.40, precision:"approximate — observation site",
+      altMin:50, altMax:90, altNote:"typical sprite/secondary-jet altitude range for the outbreak",
+      polarity:"Positive CG (typical for sprites); outbreak also produced rare secondary jets and green “ghost” afterglows", storm:"monsoon",
+      desc:"From a site beside Pumoyongcuo Lake, astrophotographers Angel An and Shuchang Dong recorded 105 sprites in a single storm — the largest outbreak documented in South Asia — plus 16 rare secondary jets and the region's first recorded green “ghost” afterglows.",
+      sources:[{name:"Advances in Atmospheric Sciences", url:"https://link.springer.com/article/10.1007/s00376-024-4143-5"}] },
+
+    { id:4, type:"sprite", date:"2022-08-01", time:null,
+      title:"Sprite over Mauna Kea",
+      location:"Mauna Kea, Hawaii, USA (Gemini North Observatory)", lat:19.8207, lon:-155.4681, precision:"exact site; date approximate (reported early Aug 2022)",
+      altMin:50, altMax:90, altNote:"typical sprite altitude; not individually measured",
+      polarity:"Positive CG (typical for sprites)", storm:"marine",
+      desc:"The Gemini North telescope's all-sky camera caught a red sprite and a blue jet in the same frame above a distant offshore storm — a reminder that Mauna Kea's dark, high-altitude skies make it an unplanned sprite observatory.",
+      sources:[{name:"Astronomy Now", url:"https://astronomynow.com/2022/08/04/spritely-behaviour/"}] },
+
+    { id:5, type:"blue_jet", date:"2022-08-01", time:null,
+      title:"Blue Jet over Mauna Kea",
+      location:"Mauna Kea, Hawaii, USA (Gemini North Observatory)", lat:19.8207, lon:-155.4681, precision:"exact site; date approximate (reported early Aug 2022)",
+      altMin:20, altMax:50, altNote:"typical blue jet altitude; not individually measured",
+      polarity:"N/A — intracloud discharge, not directly CG-triggered", storm:"marine",
+      desc:"Captured in the same wide-field exposure as a red sprite, this blue jet shows how two very different TLEs can erupt from the same distant storm within moments of each other.",
+      sources:[{name:"Astronomy Now", url:"https://astronomynow.com/2022/08/04/spritely-behaviour/"}] },
+
+    { id:6, type:"blue_jet", date:"2023-03-04", time:null,
+      title:"Blue Jet over a Texas Supercell",
+      location:"Texas Panhandle, USA (chase location undisclosed)", lat:35.0, lon:-101.5, precision:"approximate — general chase region",
+      altMin:16, altMax:37, altNote:"videographer's photogrammetric estimate: storm top ~16 km, visible jet to ~37 km",
+      polarity:"N/A — intracloud discharge, not directly CG-triggered", storm:"supercell",
+      desc:"Storm chaser and filmmaker Pecos Hank (Hank Schyma) filmed a blue jet fanning out above a Texas supercell, one of the clearest ground-based blue jet videos published in recent years.",
+      sources:[{name:"Pecos Hank, YouTube", url:"https://www.youtube.com/watch?v=JSNwG_BUwok"}] },
+
+    { id:7, type:"elve", date:"2023-03-27", time:null,
+      title:"Red-Ring ELVE over the Adriatic",
+      location:"offshore near Ancona, Italy", lat:43.62, lon:13.90, precision:"approximate — offshore of viewing site",
+      altMin:85, altMax:100, altNote:"reported ~100 km high and ~360 km across",
+      polarity:"Either polarity — ELVEs follow the EMP of an intense CG stroke", storm:"severe-mcs",
+      desc:"Photographer Valter Binotto captured an ELVE — a fast-expanding ring of ionospheric glow triggered by a lightning stroke's electromagnetic pulse — over the sea near Ancona.",
+      sources:[{name:"Nature World News", url:"https://www.natureworldnews.com/articles/56084/20230405/ultra-rare-phenomenon-red-ring-elve-emerges-thunderstorm-clouds-over.htm"}] },
+
+    { id:8, type:"gigantic_jet", date:"2023-08-20", time:null,
+      title:"Gigantic Jets beside Hurricane Franklin",
+      location:"Caribbean Sea near Puerto Rico", lat:18.5, lon:-65.0, precision:"approximate — offshore storm cell",
+      altMin:40, altMax:90, altNote:"typical gigantic-jet altitude range; event-specific altitude not published",
+      polarity:"Net negative charge to ionosphere (typical for gigantic jets)", storm:"tropical-cyclone",
+      desc:"As a Caribbean storm system was intensifying into Hurricane Franklin, Frankie Lucena photographed several gigantic jets blasting out of its top — a phenomenon estimated to occur as few as 1,000 times a year worldwide.",
+      sources:[{name:"Space.com", url:"https://www.space.com/rare-gigantic-jets-of-upside-down-lightning-blasting-out-of-atlantic-hurricane"},{name:"Live Science", url:"https://www.livescience.com/planet-earth/weather/photographer-captures-rare-gigantic-jets-of-upside-down-lightning-blasting-out-of-atlantic-hurricane"}] },
+
+    { id:9, type:"sprite", date:"2023-08-14", time:null,
+      title:"Sprites over the Sonoran Monsoon",
+      location:"near the Arizona–Mexico border, USA", lat:31.34, lon:-110.94, precision:"approximate — nearest reported border region",
+      altMin:50, altMax:90, altNote:"typical sprite altitude; not individually measured",
+      polarity:"Positive CG (typical for sprites)", storm:"monsoon",
+      desc:"Photographer Greg McCown caught red sprites above a North American Monsoon thunderstorm near the Arizona–Mexico border, part of an unusually active summer for Southwest sprite sightings.",
+      sources:[{name:"PetaPixel", url:"https://petapixel.com/2023/08/15/photographer-captures-rare-red-sprites-in-the-night-sky-above-arizona/"}] },
+
+    { id:10, type:"sprite", date:"2023-12-17", time:null,
+      title:"First Uruguayan Sprite Record",
+      location:"Ciudad de la Costa, Uruguay, viewing storm over Río de la Plata", lat:-34.85, lon:-56.3, precision:"approximate — viewing site vs. storm cell",
+      altMin:50, altMax:90, altNote:"typical sprite altitude; not individually measured",
+      polarity:"Positive CG (typical for sprites)", storm:"severe-mcs",
+      desc:"Watching a severe storm complex over Buenos Aires from across the Río de la Plata, observer Matías Mederos recorded sprites in what regional press reported as one of the first amateur TLE captures made from Uruguay.",
+      sources:[{name:"Infobae", url:"https://www.infobae.com/america/america-latina/2023/12/18/que-son-los-sprites-de-tormenta-que-se-vieron-en-uruguay-cuando-el-temporal-azotaba-buenos-aires/"},{name:"El Observador", url:"https://www.elobservador.com.uy/nota/joven-capturo-por-primera-vez-en-uruguay-sprites-de-la-tormenta-en-buenos-aires-desde-uruguay-que-son--202312171525"}] },
+
+    { id:11, type:"sprite", date:"2024-03-08", time:null,
+      title:"Sprites over the Kimberley",
+      location:"Kimberley region, Western Australia", lat:-16.5, lon:127.5, precision:"approximate — regional",
+      altMin:50, altMax:90, altNote:"typical sprite altitude; not individually measured",
+      polarity:"Positive CG (typical for sprites)", storm:"monsoon",
+      desc:"Photographer JJ Rao captured a run of red sprites above a tropical storm over Western Australia's Kimberley region during the wet-season monsoon trough.",
+      sources:[{name:"ABC News Australia", url:"https://www.abc.net.au/news/2024-03-09/red-sprite-natural-phenomenon-photgrapher-weather/103543004"}] },
+
+    { id:12, type:"gigantic_jet", date:"2024-06-10", time:null,
+      title:"Four Gigantic Jets over the Himalayas",
+      location:"Kuragangri Snow Mountain, Tibetan Plateau, China", lat:32.4, lon:89.9, precision:"approximate — observatory site",
+      altMin:40, altMax:90, altNote:"typical gigantic-jet altitude range; event-specific altitude not published",
+      polarity:"Net negative charge to ionosphere (typical for gigantic jets)", storm:"monsoon",
+      desc:"From the Lurila Observatory, photographer Li Xuanhua composited four gigantic jets recorded minutes apart over Kuragangri Snow Mountain — a striking case of a single night's monsoon storms repeatedly discharging to the ionosphere.",
+      sources:[{name:"APOD, NASA", url:"https://apod.nasa.gov/apod/ap240618.html"}] },
+
+    { id:13, type:"gigantic_jet", date:"2024-11-19", time:"~05:26 UTC",
+      title:"Gigantic Jet from the ISS, Gulf of Mexico",
+      location:"Gulf of Mexico, south of New Orleans, USA", lat:27.8, lon:-89.5, precision:"approximate — derived from ISS ground track",
+      altMin:70, altMax:80, altNote:"reported to extend roughly 50 miles (~80 km) above Earth's surface",
+      polarity:"Net negative charge to ionosphere (typical for gigantic jets)", storm:"marine",
+      desc:"An ISS crew member photographed a gigantic jet towering an estimated 50 miles above the Gulf of Mexico; the image sat unnoticed in NASA's public archive until sprite chaser Frankie Lucena found and shared it.",
+      sources:[{name:"Live Science", url:"https://www.livescience.com/planet-earth/weather/spectacular-photo-taken-from-iss-shows-gigantic-jet-of-upward-shooting-lightning-towering-50-miles-over-new-orleans"},{name:"Newsweek", url:"https://www.newsweek.com/nasa-image-earth-lightning-gigantic-jets-international-space-station-2036523"}] },
+
+    { id:14, type:"gigantic_jet", date:"2025-07-03", time:null,
+      title:"Ayers' Gigantic Jet, Texas–Mexico Border",
+      location:"Texas–Mexico border, near the Rio Grande, USA", lat:27.5, lon:-99.5, precision:"approximate — derived from ISS pass description",
+      altMin:40, altMax:90, altNote:"typical gigantic-jet altitude range; event-specific altitude not published",
+      polarity:"Net negative charge to ionosphere (typical for gigantic jets)", storm:"severe-mcs",
+      desc:"NASA astronaut Nichole Ayers photographed an exceptionally sharp gigantic jet from the ISS over the Texas–Mexico border — praised by atmospheric scientists as one of the most detailed orbital images of the phenomenon ever taken.",
+      sources:[{name:"APOD, NASA", url:"https://apod.nasa.gov/apod/ap250909.html"},{name:"BBC Sky at Night Magazine", url:"https://www.skyatnightmagazine.com/earth-from-space/nasa-astronaut-gigantic-jet-space-station"}] },
+
+    { id:15, type:"sprite", date:"2026-06-06", time:null,
+      title:"Red Sprites over the Tibetan Plateau",
+      location:"Tibetan Plateau, China (exact site undisclosed)", lat:30.5, lon:91.0, precision:"approximate — general region only",
+      altMin:50, altMax:90, altNote:"typical sprite altitude; not individually measured",
+      polarity:"Positive CG (typical for sprites)", storm:"monsoon",
+      desc:"The Weather Channel reported red sprites lighting up the night sky above a Tibetan Plateau storm, the latest in a string of high-altitude sprite captures from the region's exceptionally dark, high-elevation vantage points.",
+      sources:[{name:"The Weather Channel", url:"https://weather.com/2026/06/08/news/trending/video/rare-red-sprites-light-up-tibet-during-storm"}] }
+  ];
+
+  var state = {
+    types: new Set(Object.keys(TYPE_META)),
+    storms: new Set(Object.keys(STORM_META)),
+    yearMin: 2020, yearMax: 2026,
+    selected: 15
+  };
+
+  function fmtDate(e){
+    var d = new Date(e.date+"T00:00:00Z");
+    var s = d.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"});
+    return e.time ? s+" · "+e.time : s;
+  }
+  function fmtCoord(lat,lon){
+    var la = Math.abs(lat).toFixed(2)+"°"+(lat>=0?"N":"S");
+    var lo = Math.abs(lon).toFixed(2)+"°"+(lon>=0?"E":"W");
+    return la+", "+lo;
+  }
+  function project(lat,lon){
+    return { left: ((lon+180)/360*100).toFixed(3)+"%", top: ((90-lat)/180*100).toFixed(3)+"%" };
+  }
+
+  /* ---------- Dot-grid basemap ---------- */
+  function isLand(lat, lon){
+    if (lat <= -60) return true; // Antarctica (approx)
+    if (lat>=60 && lat<=83 && lon>=-73 && lon<=-12) return true; // Greenland
+    // North America
+    if (lat>=48 && lat<=72 && lon>=-168 && lon<=-52) return true;
+    if (lat>=25 && lat<48 && lon>=-125 && lon<=-66) return true;
+    if (lat>=14 && lat<25 && lon>=-105 && lon<=-83) return true;
+    if (lat>=7 && lat<14 && lon>=-92 && lon<=-77) return true;
+    // South America
+    if (lat>=-40 && lat<=12 && lon>=-82 && lon<=-34) return true;
+    if (lat>=-56 && lat<-40 && lon>=-75 && lon<=-64) return true;
+    // Europe
+    if (lat>=36 && lat<=71 && lon>=-10 && lon<=40) return true;
+    // Africa
+    if (lat>=-35 && lat<=37 && lon>=-18 && lon<=52) return true;
+    // Middle East
+    if (lat>=12 && lat<=32 && lon>=34 && lon<=60) return true;
+    // Asia
+    if (lat>=20 && lat<=78 && lon>=40 && lon<=180) return true;
+    if (lat>=8 && lat<20 && lon>=68 && lon<=141) return true;
+    if (lat>=1 && lat<8 && lon>=95 && lon<=141) return true;
+    // Australia
+    if (lat>=-44 && lat<=-10 && lon>=112 && lon<=154) return true;
+    // New Zealand
+    if (lat>=-47 && lat<=-34 && lon>=166 && lon<=179) return true;
+    return false;
+  }
+
+  function buildMap(){
+    var stage = document.getElementById("mapStage");
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS,"svg");
+    svg.setAttribute("viewBox","0 0 360 180");
+    svg.setAttribute("preserveAspectRatio","none");
+    svg.setAttribute("aria-hidden","true");
+
+    var gGrat = document.createElementNS(svgNS,"g");
+    gGrat.setAttribute("stroke","var(--border)");
+    gGrat.setAttribute("stroke-width","0.3");
+    for (var gx=-180; gx<=180; gx+=30){
+      var l = document.createElementNS(svgNS,"line");
+      l.setAttribute("x1", gx+180); l.setAttribute("x2", gx+180);
+      l.setAttribute("y1",0); l.setAttribute("y2",180);
+      gGrat.appendChild(l);
+    }
+    for (var gy=-90; gy<=90; gy+=30){
+      var l2 = document.createElementNS(svgNS,"line");
+      l2.setAttribute("y1", 90-gy); l2.setAttribute("y2", 90-gy);
+      l2.setAttribute("x1",0); l2.setAttribute("x2",360);
+      gGrat.appendChild(l2);
+    }
+    svg.appendChild(gGrat);
+
+    var gDots = document.createElementNS(svgNS,"g");
+    gDots.setAttribute("fill","var(--text-faint)");
+    gDots.setAttribute("opacity","0.55");
+    for (var lat=-87; lat<=87; lat+=3){
+      for (var lon=-179; lon<=179; lon+=3){
+        if (isLand(lat,lon)){
+          var c = document.createElementNS(svgNS,"circle");
+          c.setAttribute("cx", (lon+180).toFixed(1));
+          c.setAttribute("cy", (90-lat).toFixed(1));
+          c.setAttribute("r","0.55");
+          gDots.appendChild(c);
+        }
+      }
+    }
+    svg.appendChild(gDots);
+    stage.appendChild(svg);
+
+    EVENTS.forEach(function(e){
+      var p = project(e.lat, e.lon);
+      var m = document.createElement("button");
+      m.className = "marker "+e.type;
+      m.style.left = p.left; m.style.top = p.top;
+      m.setAttribute("data-id", e.id);
+      m.setAttribute("aria-label", e.title+" — "+fmtDate(e));
+      m.title = e.title+" ("+fmtDate(e)+")";
+      m.addEventListener("click", function(){ select(+this.getAttribute("data-id")); });
+      stage.appendChild(m);
+    });
+  }
+
+  /* ---------- Controls ---------- */
+  function buildChips(){
+    var typeWrap = document.getElementById("typeChips");
+    Object.keys(TYPE_META).forEach(function(k){
+      var meta = TYPE_META[k];
+      var b = document.createElement("button");
+      b.className = "chip c-"+k;
+      b.setAttribute("aria-pressed","true");
+      b.innerHTML = '<span class="sw" style="background:'+meta.color+'"></span>'+meta.label;
+      b.addEventListener("click", function(){
+        if (state.types.has(k)) { state.types.delete(k); b.setAttribute("aria-pressed","false"); }
+        else { state.types.add(k); b.setAttribute("aria-pressed","true"); }
+        refresh();
+      });
+      typeWrap.appendChild(b);
+    });
+
+    var stormWrap = document.getElementById("stormChips");
+    Object.keys(STORM_META).forEach(function(k){
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.setAttribute("aria-pressed","true");
+      b.style.setProperty("--chip-c","var(--jet)");
+      b.style.setProperty("--chip-c-soft","var(--jet-soft)");
+      b.textContent = STORM_META[k];
+      b.addEventListener("click", function(){
+        if (state.storms.has(k)) { state.storms.delete(k); b.setAttribute("aria-pressed","false"); }
+        else { state.storms.add(k); b.setAttribute("aria-pressed","true"); }
+        refresh();
+      });
+      stormWrap.appendChild(b);
+    });
+
+    var legend = document.getElementById("mapLegend");
+    Object.keys(TYPE_META).forEach(function(k){
+      legend.innerHTML += '<span><i class="'+k+'"></i>'+TYPE_META[k].label+'</span>';
+    });
+  }
+
+  function buildYearInputs(){
+    var minI = document.getElementById("yearMin"), maxI = document.getElementById("yearMax");
+    function sync(){
+      var a = +minI.value, b = +maxI.value;
+      if (a > b) { if (this === minI) maxI.value = a; else minI.value = b; }
+      state.yearMin = +minI.value; state.yearMax = +maxI.value;
+      document.getElementById("yearMinLabel").textContent = state.yearMin;
+      document.getElementById("yearMaxLabel").textContent = state.yearMax;
+      refresh();
+    }
+    minI.addEventListener("input", sync);
+    maxI.addEventListener("input", sync);
+  }
+
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    state.types = new Set(Object.keys(TYPE_META));
+    state.storms = new Set(Object.keys(STORM_META));
+    state.yearMin = 2020; state.yearMax = 2026;
+    document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed","true"); });
+    document.getElementById("yearMin").value = 2020;
+    document.getElementById("yearMax").value = 2026;
+    document.getElementById("yearMinLabel").textContent = "2020";
+    document.getElementById("yearMaxLabel").textContent = "2026";
+    refresh();
+  });
+
+  /* ---------- Filtering / rendering ---------- */
+  function filtered(){
+    return EVENTS.filter(function(e){
+      var y = +e.date.slice(0,4);
+      return state.types.has(e.type) && state.storms.has(e.storm) && y>=state.yearMin && y<=state.yearMax;
+    }).sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+  }
+
+  function renderStats(){
+    var years = EVENTS.map(function(e){return +e.date.slice(0,4);});
+    var regions = new Set(EVENTS.map(function(e){ return e.location.split(",").pop().trim(); }));
+    var row = document.getElementById("statrow");
+    row.innerHTML =
+      '<div class="stat"><div class="n">'+EVENTS.length+'</div><div class="l">Events tracked</div></div>'+
+      '<div class="stat"><div class="n">'+Math.min.apply(null,years)+'–'+Math.max.apply(null,years)+'</div><div class="l">Date range</div></div>'+
+      '<div class="stat"><div class="n">'+regions.size+'</div><div class="l">Countries / regions</div></div>';
+    document.getElementById("countAll").textContent = EVENTS.length;
+  }
+
+  function renderList(list){
+    var wrap = document.getElementById("eventList");
+    wrap.innerHTML = "";
+    if (!list.length){
+      wrap.innerHTML = '<div class="empty">No events match the current filters.</div>';
+      return;
+    }
+    list.forEach(function(e){
+      var item = document.createElement("button");
+      item.className = "litem"+(e.id===state.selected?" active":"");
+      item.innerHTML =
+        '<span class="dotc" style="background:'+TYPE_META[e.type].color+'"></span>'+
+        '<span class="body"><div class="t">'+e.title+'</div><div class="s">'+fmtDate(e)+' · '+TYPE_META[e.type].label+'</div></span>';
+      item.addEventListener("click", function(){ select(e.id); });
+      wrap.appendChild(item);
+    });
+  }
+
+  function renderMarkers(list){
+    var ids = new Set(list.map(function(e){return e.id;}));
+    document.querySelectorAll(".marker").forEach(function(m){
+      var id = +m.getAttribute("data-id");
+      m.classList.toggle("dim", !ids.has(id));
+      m.classList.toggle("selected", id===state.selected);
+    });
+  }
+
+  function renderDetail(){
+    var e = EVENTS.find(function(x){return x.id===state.selected;});
+    var card = document.getElementById("detailCard");
+    if (!e){ card.innerHTML = '<div class="empty">Select an event on the map or in the list to see full details.</div>'; return; }
+    var srcHtml = e.sources.map(function(s){
+      return '<a class="srclink" href="'+s.url+'" target="_blank" rel="noopener">'+s.name+' ↗</a>';
+    }).join("");
+    card.innerHTML =
+      '<span class="dbadge '+e.type+'">'+TYPE_META[e.type].label+'</span>'+
+      '<div class="dtitle">'+e.title+'</div>'+
+      '<div class="ddate mono">'+fmtDate(e)+' · '+e.location+'</div>'+
+      '<div class="ddesc">'+e.desc+'</div>'+
+      '<div class="dgrid">'+
+        '<div><div class="k">Coordinates</div><div class="v">'+fmtCoord(e.lat,e.lon)+'</div></div>'+
+        '<div><div class="k">Location precision</div><div class="v">'+e.precision+'</div></div>'+
+        '<div><div class="k">Estimated altitude</div><div class="v">'+e.altMin+'–'+e.altMax+' km</div></div>'+
+        '<div><div class="k">Storm type</div><div class="v">'+STORM_META[e.storm]+'</div></div>'+
+        '<div class="full"><div class="k">Altitude note</div><div class="v">'+e.altNote+'</div></div>'+
+        '<div class="full"><div class="k">Triggering lightning polarity</div><div class="v">'+e.polarity+'</div></div>'+
+      '</div>'+
+      '<div class="dsources">'+srcHtml+'</div>';
+  }
+
+  function refresh(){
+    var list = filtered();
+    document.getElementById("countNow").textContent = list.length;
+    renderList(list);
+    renderMarkers(list);
+    renderDetail();
+  }
+
+  function select(id){
+    state.selected = id;
+    refresh();
+  }
+
+  /* ---------- Comparison section ---------- */
+  var DIAGRAMS = {
+    sprite:
+      '<svg class="diagram" viewBox="0 0 140 150" role="img" aria-label="Sprite altitude diagram">'+
+      '<rect x="0" y="118" width="140" height="32" fill="var(--surface-3)"/>'+
+      '<rect x="0" y="86" width="140" height="32" fill="var(--surface-2)"/>'+
+      '<rect x="0" y="40" width="140" height="46" fill="var(--sprite-soft)"/>'+
+      '<rect x="0" y="0" width="140" height="40" fill="var(--surface-2)"/>'+
+      '<text x="6" y="138" font-size="8" fill="var(--text-faint)">Troposphere</text>'+
+      '<text x="6" y="106" font-size="8" fill="var(--text-faint)">Stratosphere</text>'+
+      '<text x="6" y="66" font-size="8" fill="var(--sprite)">Mesosphere</text>'+
+      '<text x="6" y="16" font-size="8" fill="var(--text-faint)">Ionosphere</text>'+
+      '<path d="M70 115 L62 95 L74 90 L58 68 L72 60 L60 42" stroke="var(--sprite)" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+      '<circle cx="70" cy="115" r="3" fill="var(--amber)"/>'+
+      '</svg>',
+    blue_jet:
+      '<svg class="diagram" viewBox="0 0 140 150" role="img" aria-label="Blue jet altitude diagram">'+
+      '<rect x="0" y="118" width="140" height="32" fill="var(--surface-3)"/>'+
+      '<rect x="0" y="70" width="140" height="48" fill="var(--bluejet-soft)"/>'+
+      '<rect x="0" y="0" width="140" height="70" fill="var(--surface-2)"/>'+
+      '<text x="6" y="138" font-size="8" fill="var(--text-faint)">Troposphere</text>'+
+      '<text x="6" y="90" font-size="8" fill="var(--bluejet)">Stratosphere</text>'+
+      '<text x="6" y="16" font-size="8" fill="var(--text-faint)">Mesosphere +</text>'+
+      '<path d="M70 118 L66 100 L74 85 L64 72 L70 55" stroke="var(--bluejet)" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+      '<circle cx="70" cy="118" r="3" fill="var(--amber)"/>'+
+      '</svg>',
+    gigantic_jet:
+      '<svg class="diagram" viewBox="0 0 140 150" role="img" aria-label="Gigantic jet altitude diagram">'+
+      '<rect x="0" y="118" width="140" height="32" fill="var(--surface-3)"/>'+
+      '<rect x="0" y="86" width="140" height="32" fill="var(--surface-2)"/>'+
+      '<rect x="0" y="40" width="140" height="46" fill="var(--surface-2)"/>'+
+      '<rect x="0" y="0" width="140" height="40" fill="var(--jet-soft)"/>'+
+      '<text x="6" y="138" font-size="8" fill="var(--text-faint)">Troposphere</text>'+
+      '<text x="6" y="106" font-size="8" fill="var(--text-faint)">Stratosphere</text>'+
+      '<text x="6" y="66" font-size="8" fill="var(--text-faint)">Mesosphere</text>'+
+      '<text x="6" y="16" font-size="8" fill="var(--jet)">Ionosphere</text>'+
+      '<path d="M70 118 L68 95 L72 90 L66 70 L74 66 L62 40 L70 12" stroke="var(--bluejet)" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+      '<path d="M66 70 L74 66 L62 40 L70 12" stroke="var(--jet)" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+      '<circle cx="70" cy="118" r="3" fill="var(--amber)"/>'+
+      '</svg>',
+    elve:
+      '<svg class="diagram" viewBox="0 0 140 150" role="img" aria-label="ELVE altitude diagram">'+
+      '<rect x="0" y="118" width="140" height="32" fill="var(--surface-3)"/>'+
+      '<rect x="0" y="30" width="140" height="88" fill="var(--surface-2)"/>'+
+      '<rect x="0" y="0" width="140" height="30" fill="var(--elve-soft)"/>'+
+      '<text x="6" y="138" font-size="8" fill="var(--text-faint)">Troposphere</text>'+
+      '<text x="6" y="70" font-size="8" fill="var(--text-faint)">Strato / Mesosphere</text>'+
+      '<text x="6" y="14" font-size="8" fill="var(--elve)">Ionosphere (D-region)</text>'+
+      '<ellipse cx="70" cy="20" rx="58" ry="7" fill="none" stroke="var(--elve)" stroke-width="3"/>'+
+      '<circle cx="70" cy="118" r="3" fill="var(--amber)"/>'+
+      '<line x1="70" y1="115" x2="70" y2="24" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="2 2"/>'+
+      '</svg>'
+  };
+
+  var COMPARE = [
+    { type:"sprite", tag:"Cold plasma discharge", specs:[
+        ["Altitude","40–90 km — mesosphere"],
+        ["Duration","A few to tens of milliseconds"],
+        ["Appearance","Red-orange body, blue tendrils below; column, carrot, or jellyfish shapes"],
+        ["Trigger","A strong +CG lightning stroke with a large charge-moment change"],
+        ["Polarity link","~90%+ follow positive cloud-to-ground strokes"],
+        ["Physics","Quasi-electrostatic field from the CG stroke exceeds the local breakdown threshold in thin mesospheric air — no channel connects to the ground"],
+        ["Global frequency","Not fully quantified; estimated hundreds of thousands to low millions per year"],
+        ["First documented","1989, accidentally filmed by University of Minnesota researchers"]
+      ]},
+    { type:"blue_jet", tag:"True ionized leader", specs:[
+        ["Altitude","~15–50 km — upper troposphere into stratosphere"],
+        ["Duration","Hundreds of milliseconds"],
+        ["Appearance","Blue, narrowing cone fanning upward from the cloud top"],
+        ["Trigger","Emerges from the cloud's upper positive charge region — not tied to one ground strike"],
+        ["Polarity link","N/A — an intracloud leader escaping the cloud top, not CG-driven"],
+        ["Physics","A conventional streamer/leader channel (like ordinary lightning) propagating through denser air, hence the blue glow rather than red"],
+        ["Global frequency","Poorly quantified — needs a rare clear side-on view of a storm top to capture"],
+        ["First fully characterized","ESA's ASIM instrument recorded a full onset from orbit in 2019 (Neubert et al., Nature 2021), peaking near 52 km"]
+      ]},
+    { type:"gigantic_jet", tag:"Bridges cloud to ionosphere", specs:[
+        ["Altitude","~40–90 km — spans the gap other TLEs don't cross"],
+        ["Duration","Several hundred milliseconds"],
+        ["Appearance","Blue leader stem near the base, transitioning to a diffuse red crown near the top"],
+        ["Trigger","The storm's upper charge region discharges upward instead of via a ground stroke"],
+        ["Polarity link","Delivers negative charge to the ionosphere — the opposite of the positive charge sprites remove"],
+        ["Physics","A leader that fails to find a path to ground and instead threads the full distance to the ionosphere"],
+        ["Global frequency","Rarest of the three — roughly 1,000 per year worldwide (est.); only a few dozen ever filmed"],
+        ["First documented","2002, over Taiwan (Su et al., Nature 2003)"]
+      ]},
+    { type:"elve", tag:"Bonus: not a plasma streamer", specs:[
+        ["Altitude","~85–105 km — thin, fast ring in the lower ionosphere"],
+        ["Duration","Under 1 millisecond"],
+        ["Appearance","Dim, rapidly expanding red ring, hundreds of km wide"],
+        ["Trigger","The electromagnetic pulse from an intense CG stroke of either polarity"],
+        ["Polarity link","Either polarity — driven by pulse strength, not charge sign"],
+        ["Physics","EMP-driven heating/ionization of the D-region, not a streamer discharge — mechanistically distinct from sprites and jets"],
+        ["Global frequency","Common — linked to a large share of the most intense CG strokes worldwide"],
+        ["First documented","1990s, imaged by shuttle- and satellite-based low-light cameras"]
+      ]}
+  ];
+
+  function buildCompare(){
+    var grid = document.getElementById("compareGrid");
+    COMPARE.forEach(function(c){
+      var meta = TYPE_META[c.type];
+      var el = document.createElement("div");
+      el.className = "ccard panel "+c.type;
+      var rows = c.specs.map(function(s){
+        return '<div class="specrow"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>';
+      }).join("");
+      el.innerHTML =
+        '<div><h3>'+meta.label+'</h3><div class="tag">'+c.tag+'</div></div>'+
+        DIAGRAMS[c.type]+
+        '<div class="speclist">'+rows+'</div>';
+      grid.appendChild(el);
+    });
+  }
+
+  /* ---------- Init ---------- */
+  renderStats();
+  buildChips();
+  buildYearInputs();
+  buildMap();
+  buildCompare();
+  refresh();
+})();
+</script>
+
+</body>
+</html>
